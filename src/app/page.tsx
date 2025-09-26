@@ -1,103 +1,294 @@
-import Image from "next/image";
+'use client';
+
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import Link from 'next/link';
+import { 
+  Stethoscope, 
+  Activity, 
+  Users, 
+  FileText, 
+  Search, 
+  Plus,
+  CheckCircle,
+  AlertCircle,
+  Clock,
+  Database,
+  Shield,
+  Heart
+} from 'lucide-react';
+import { EMRIntegrationService } from '../lib/services/emr-integration';
+import { IntegrationStatus } from '../lib/types/medical';
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [integrationStatus, setIntegrationStatus] = useState<IntegrationStatus | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('dashboard');
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  useEffect(() => {
+    const initializeApp = async () => {
+      const emrService = EMRIntegrationService.getInstance();
+      const status = await emrService.initializeIntegrations();
+      if (status.success && status.data) {
+        setIntegrationStatus(status.data);
+      }
+      setIsLoading(false);
+    };
+
+    initializeApp();
+  }, []);
+
+  const stats = [
+    {
+      title: 'Total Patients',
+      value: '1,247',
+      change: '+12%',
+      icon: Users,
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-100',
+    },
+    {
+      title: 'NAMASTE Diagnoses',
+      value: '3,456',
+      change: '+8%',
+      icon: Heart,
+      color: 'text-green-600',
+      bgColor: 'bg-green-100',
+    },
+    {
+      title: 'ICD-11 TM2 Codes',
+      value: '2,891',
+      change: '+15%',
+      icon: Database,
+      color: 'text-purple-600',
+      bgColor: 'bg-purple-100',
+    },
+    {
+      title: 'EMR Records',
+      value: '8,923',
+      change: '+22%',
+      icon: FileText,
+      color: 'text-orange-600',
+      bgColor: 'bg-orange-100',
+    },
+  ];
+
+  const features = [
+    {
+      title: 'NAMASTE Integration',
+      description: 'Seamless integration with National AYUSH Mission for Traditional Medicine',
+      icon: Heart,
+      status: integrationStatus?.namaste.connected ? 'connected' : 'disconnected',
+    },
+    {
+      title: 'ICD-11 TM2 Support',
+      description: 'Full support for ICD-11 Traditional Medicine Module 2 classification',
+      icon: Database,
+      status: integrationStatus?.icd11tm2.connected ? 'connected' : 'disconnected',
+    },
+    {
+      title: 'EHR Standards Compliance',
+      description: 'Compliant with Electronic Health Record Standards for India',
+      icon: Shield,
+      status: integrationStatus?.emr.connected ? 'connected' : 'disconnected',
+    },
+    {
+      title: 'Real-time Sync',
+      description: 'Real-time synchronization across all integrated systems',
+      icon: Activity,
+      status: 'connected',
+    },
+  ];
+
+  if (isLoading) {
+    return (
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 to-gray-800">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-center"
+        >
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+            className="w-16 h-16 border-4 border-blue-200 border-t-blue-600 rounded-full mx-auto mb-4"
+          />
+          <p className="text-lg text-gray-300">Initializing EMR Integration...</p>
+        </motion.div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 to-gray-800">
+      {/* Header */}
+      <motion.header
+        initial={{ y: -100, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        className="bg-gray-800 mx-auto mt-4 rounded-2xl border border-gray-700"
+        style={{ 
+          width: '75%', 
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+        }}
+      >
+        <div className="px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center space-x-3">
+              <motion.div
+                whileHover={{ scale: 1.1 }}
+                className="p-2 bg-blue-600 rounded-lg"
+              >
+                <Stethoscope className="w-6 h-6 text-white" />
+              </motion.div>
+              <div>
+                <h1 className="text-xl font-bold text-white">EMR Integration Hub</h1>
+                <p className="text-sm text-gray-300">NAMASTE & ICD-11 TM2 Integration</p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                <Plus className="w-4 h-4 inline mr-2" />
+                New Patient
+              </motion.button>
+            </div>
+          </div>
         </div>
+      </motion.header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Welcome Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          className="mb-8"
+        >
+          <h2 className="text-3xl font-bold text-white mb-2">
+            Welcome to EMR Integration Hub
+          </h2>
+          <p className="text-lg text-gray-300">
+            Seamlessly integrate NAMASTE and ICD-11 Traditional Medicine Module 2 with your EMR system
+          </p>
+        </motion.div>
+
+        {/* Stats Grid */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"
+        >
+          {stats.map((stat, index) => (
+            <motion.div
+              key={stat.title}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 + index * 0.1 }}
+              whileHover={{ scale: 1.05 }}
+              className="bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-700"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-300">{stat.title}</p>
+                  <p className="text-2xl font-bold text-white">{stat.value}</p>
+                  <p className="text-sm text-green-600">{stat.change}</p>
+                </div>
+                <div className={`p-3 rounded-lg ${stat.bgColor}`}>
+                  <stat.icon className={`w-6 h-6 ${stat.color}`} />
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </motion.div>
+
+        {/* Features Grid */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.6 }}
+          className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8"
+        >
+          {features.map((feature, index) => (
+            <motion.div
+              key={feature.title}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.7 + index * 0.1 }}
+              whileHover={{ scale: 1.02 }}
+              className="bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-700"
+            >
+              <div className="flex items-start space-x-4">
+                <div className="p-3 bg-gray-100 rounded-lg">
+                  <feature.icon className="w-6 h-6 text-gray-600" />
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-lg font-semibold text-white">{feature.title}</h3>
+                    <div className="flex items-center space-x-1">
+                      {feature.status === 'connected' ? (
+                        <CheckCircle className="w-5 h-5 text-green-500" />
+                      ) : (
+                        <AlertCircle className="w-5 h-5 text-red-500" />
+                      )}
+                      <span className={`text-sm font-medium ${
+                        feature.status === 'connected' ? 'text-green-600' : 'text-red-600'
+                      }`}>
+                        {feature.status}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-gray-300">{feature.description}</p>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </motion.div>
+
+        {/* Quick Actions */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.8 }}
+          className="bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-700"
+        >
+          <h3 className="text-xl font-semibold text-white mb-4">Quick Actions</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Link href="/emr-integration">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center space-x-3 p-4 bg-blue-900/30 rounded-lg hover:bg-blue-800/50 transition-colors w-full"
+              >
+                <Search className="w-5 h-5 text-blue-600" />
+                <span className="font-medium text-blue-300">EMR Integration</span>
+              </motion.button>
+            </Link>
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="flex items-center space-x-3 p-4 bg-green-900/30 rounded-lg hover:bg-green-800/50 transition-colors"
+            >
+              <FileText className="w-5 h-5 text-green-600" />
+              <span className="font-medium text-green-300">View Records</span>
+            </motion.button>
+            <Link href="/cli">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center space-x-3 p-4 bg-purple-900/30 rounded-lg hover:bg-purple-800/50 transition-colors w-full"
+              >
+                <Activity className="w-5 h-5 text-purple-600" />
+                <span className="font-medium text-purple-300">Terminology CLI</span>
+              </motion.button>
+            </Link>
+          </div>
+        </motion.div>
       </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
     </div>
   );
 }
